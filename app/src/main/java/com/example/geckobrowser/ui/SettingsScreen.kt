@@ -17,6 +17,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
@@ -33,6 +34,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.geckobrowser.engine.AdBlocker
 import com.example.geckobrowser.engine.ClearOptions
+import com.example.geckobrowser.engine.GeneralSettings
+import com.example.geckobrowser.engine.SearchEngine
+import com.example.geckobrowser.engine.ThemeMode
 import com.example.geckobrowser.engine.PrivacySettings
 import com.example.geckobrowser.engine.TrackingLevel
 
@@ -40,11 +44,13 @@ import com.example.geckobrowser.engine.TrackingLevel
 @Composable
 fun SettingsScreen(
     privacy: PrivacySettings,
+    general: GeneralSettings,
     adBlocker: AdBlocker,
     onClearData: (ClearOptions) -> Unit,
     onBack: () -> Unit,
 ) {
     var showClear by remember { mutableStateOf(false) }
+    var dialog by remember { mutableStateOf<GeneralDialog?>(null) }
 
     Scaffold(
         topBar = {
@@ -60,6 +66,24 @@ fun SettingsScreen(
     ) { padding ->
         Column(modifier = Modifier.padding(padding).verticalScroll(rememberScrollState())) {
 
+            SectionTitle("General")
+            ListItem(
+                headlineContent = { Text("Search engine") },
+                supportingContent = { Text(general.searchEngine.title) },
+                modifier = Modifier.clickable { dialog = GeneralDialog.SEARCH },
+            )
+            ListItem(
+                headlineContent = { Text("Theme") },
+                supportingContent = { Text(general.theme.title) },
+                modifier = Modifier.clickable { dialog = GeneralDialog.THEME },
+            )
+            ListItem(
+                headlineContent = { Text("Homepage") },
+                supportingContent = { Text(general.homepage.ifBlank { "Start page" }) },
+                modifier = Modifier.clickable { dialog = GeneralDialog.HOMEPAGE },
+            )
+
+            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
             SectionTitle("Tracking protection")
             TrackingOption(
                 level = TrackingLevel.STANDARD,
@@ -127,6 +151,29 @@ fun SettingsScreen(
                 modifier = Modifier.clickable { showClear = true },
             )
         }
+    }
+
+    when (dialog) {
+        GeneralDialog.SEARCH -> RadioDialog(
+            title = "Search engine",
+            options = SearchEngine.entries.map { it to it.title },
+            selected = general.searchEngine,
+            onSelect = { general.updateSearchEngine(it); dialog = null },
+            onDismiss = { dialog = null },
+        )
+        GeneralDialog.THEME -> RadioDialog(
+            title = "Theme",
+            options = ThemeMode.entries.map { it to it.title },
+            selected = general.theme,
+            onSelect = { general.updateTheme(it); dialog = null },
+            onDismiss = { dialog = null },
+        )
+        GeneralDialog.HOMEPAGE -> HomepageDialog(
+            current = general.homepage,
+            onSave = { general.updateHomepage(it); dialog = null },
+            onDismiss = { dialog = null },
+        )
+        null -> Unit
     }
 
     if (showClear) {
@@ -221,4 +268,58 @@ private fun CheckRow(label: String, checked: Boolean, onChange: (Boolean) -> Uni
         Checkbox(checked = checked, onCheckedChange = null)
         Text(label, modifier = Modifier.padding(start = 12.dp, top = 12.dp, bottom = 12.dp))
     }
+}
+
+private enum class GeneralDialog { SEARCH, THEME, HOMEPAGE }
+
+@Composable
+private fun <T> RadioDialog(
+    title: String,
+    options: List<Pair<T, String>>,
+    selected: T,
+    onSelect: (T) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column {
+                options.forEach { (value, label) ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth().clickable { onSelect(value) },
+                    ) {
+                        RadioButton(selected = value == selected, onClick = null)
+                        Text(label, modifier = Modifier.padding(start = 12.dp, top = 12.dp, bottom = 12.dp))
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
+}
+
+@Composable
+private fun HomepageDialog(current: String, onSave: (String) -> Unit, onDismiss: () -> Unit) {
+    var text by remember { mutableStateOf(current) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Homepage") },
+        text = {
+            Column {
+                Text("Opened by new tabs and the \"Start page\" menu item. Leave empty to use the built-in start page.")
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it },
+                    singleLine = true,
+                    placeholder = { Text("example.com") },
+                    modifier = Modifier.padding(top = 12.dp),
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = { onSave(text) }) { Text("Save") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
 }

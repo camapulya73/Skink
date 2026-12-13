@@ -17,9 +17,18 @@
 <body>
 <main>
   <h1>GeckoBrowser</h1>
-  <form action="https://duckduckgo.com/" method="get">
-    <input type="search" name="q" placeholder="Search the web" autocomplete="off">
+  <form id="form">
+    <input id="q" type="search" placeholder="Search the web" autocomplete="off">
   </form>
 </main>
+<script>
+  // The app passes the selected search engine in the hash: start.html#<url-encoded template with %s>
+  const template = decodeURIComponent(location.hash.slice(1)) || 'https://duckduckgo.com/?q=%s';
+  document.getElementById('form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    const q = document.getElementById('q').value.trim();
+    if (q) location.href = template.replace('%s', encodeURIComponent(q));
+  });
+</script>
 </body>
 </html>

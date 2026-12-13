@@ -47,7 +47,6 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.compose.ui.unit.dp
 import com.example.geckobrowser.engine.BrowserViewModel
-import com.example.geckobrowser.engine.START_PAGE
 import com.example.geckobrowser.engine.TabState
 import com.example.geckobrowser.engine.displayUrl
 import com.example.geckobrowser.engine.isWebUrl
@@ -95,6 +94,7 @@ fun BrowserScreen(viewModel: BrowserViewModel) {
 
         Screen.Settings -> SettingsScreen(
             privacy = viewModel.privacy,
+            general = viewModel.general,
             adBlocker = viewModel.adBlocker,
             onClearData = viewModel::clearBrowsingData,
             onBack = { screen = Screen.Browser },
@@ -145,8 +145,8 @@ fun BrowserScreen(viewModel: BrowserViewModel) {
             onDismiss = { showMenu = false },
             onNewTab = { viewModel.newTab() },
             onNewPrivateTab = { viewModel.newTab(private = true) },
-            onHome = { tab.session.loadUri(START_PAGE) },
-            onReload = { if (tab.isLoading) tab.session.stop() else tab.session.reload() },
+            onHome = { tab.session.loadUri(viewModel.general.homeUrl()) },
+            onReload = { if (tab.isLoading) tab.session.stop() else tab.reload() },
             onToggleBookmark = { viewModel.toggleBookmark(tab) },
             onBookmarks = { screen = Screen.Bookmarks },
             onHistory = { screen = Screen.History },
@@ -202,7 +202,7 @@ private fun BottomBar(
                 IconButton(onClick = { tab.session.goForward() }, enabled = tab.canGoForward) {
                     Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "Forward")
                 }
-                IconButton(onClick = { if (tab.isLoading) tab.session.stop() else tab.session.reload() }) {
+                IconButton(onClick = { if (tab.isLoading) tab.session.stop() else tab.reload() }) {
                     Icon(
                         imageVector = if (tab.isLoading) Icons.Default.Close else Icons.Default.Refresh,
                         contentDescription = if (tab.isLoading) "Stop" else "Reload",

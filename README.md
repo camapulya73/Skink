@@ -48,6 +48,12 @@ Planned goals: privacy/anonymity (within the bounds of applicable law), ad block
 - Own tracker lists in the blocker extension (`lists/trackers.txt` for Standard, `lists/trackers-strict.txt` for Strict) on top of Gecko's built-in protection
 - No network anonymisation features (proxy / VPN) yet
 
+## Stage 5a — error pages, search engine, theme, homepage
+- Own error pages (no connection, server not found, timeout, bad certificate with a temporary exception, HTTPS-only fallback)
+- Search engine choice (DuckDuckGo, Yandex, Google, Brave, Bing, Ecosia); also used by the start page
+- Theme: system / light / dark (web pages follow it too)
+- Homepage: built-in start page or any address
+
 ### Not done yet (intentionally)
 Popups/new windows, JS dialogs and permission prompts (`PromptDelegate`, `PermissionDelegate`), downloads, fullscreen video, history, bookmarks, persistence of tabs, settings screen, tab thumbnails.
 

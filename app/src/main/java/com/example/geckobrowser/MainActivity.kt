@@ -6,7 +6,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.foundation.isSystemInDarkTheme
 import com.example.geckobrowser.engine.BrowserViewModel
+import com.example.geckobrowser.engine.ThemeMode
 import com.example.geckobrowser.ui.BrowserScreen
 import com.example.geckobrowser.ui.GeckoBrowserTheme
 
@@ -19,7 +21,13 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         if (savedInstanceState == null) handleIntent(intent)
         setContent {
-            GeckoBrowserTheme {
+            val systemDark = isSystemInDarkTheme()
+            val dark = when (viewModel.general.theme) {
+                ThemeMode.SYSTEM -> systemDark
+                ThemeMode.LIGHT -> false
+                ThemeMode.DARK -> true
+            }
+            GeckoBrowserTheme(darkTheme = dark) {
                 BrowserScreen(viewModel)
             }
         }

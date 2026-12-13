@@ -1,6 +1,7 @@
 package com.example.geckobrowser.engine
 
 import android.net.Uri
+import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -11,6 +12,7 @@ import org.mozilla.geckoview.GeckoSession
 import org.mozilla.geckoview.GeckoSession.PermissionDelegate
 import org.mozilla.geckoview.GeckoSession.PromptDelegate
 import org.mozilla.geckoview.GeckoSessionSettings
+import org.mozilla.geckoview.WebRequestError
 import org.mozilla.geckoview.WebResponse
 
 /**
@@ -92,6 +94,9 @@ class TabState(
     /** Set by the view model: the page started a file download. */
     var onDownloadRequested: ((WebResponse) -> Unit)? = null
 
+    /** Set by the view model: is there an internet connection right now (used to word error pages)? */
+    var isOnline: (() -> Boolean)? = null
+
     /** Set by the view model: a page asked for a new window. Returns the new tab or null to deny. */
     var onNewTabRequested: ((parent: TabState, uri: String) -> TabState?)? = null
 
@@ -115,6 +120,40 @@ class TabState(
 
             override fun onCanGoForward(session: GeckoSession, canGoForward: Boolean) {
                 this@TabState.canGoForward = canGoForward
+            }
+
+            // Network / certificate errors: show our own page instead of a blank screen
+            override fun onLoadError(
+                session: GeckoSession,
+                uri: String?,
+                error: WebRequestError,
+            ): GeckoResult<String>? {
+                val type = when (error.code) {
+                    WebRequestError.ERROR_UNKNOWN_HOST -> "dns"
+                    WebRequestError.ERROR_OFFLINE -> "offline"
+                    WebRequestError.ERROR_NET_TIMEOUT -> "timeout"
+                    WebRequestError.ERROR_CONNECTION_REFUSED -> "refused"
+                    WebRequestError.ERROR_NET_INTERRUPT -> "interrupted"
+                    WebRequestError.ERROR_NET_RESET -> "interrupted"
+                    WebRequestError.ERROR_SECURITY_BAD_CERT -> "cert"
+                    WebRequestError.ERROR_BAD_HSTS_CERT -> "hsts"
+                    WebRequestError.ERROR_SECURITY_SSL -> "ssl"
+                    WebRequestError.ERROR_HTTPS_ONLY -> "httpsonly"
+                    WebRequestError.ERROR_MALFORMED_URI -> "malformed"
+                    else -> when (error.category) {
+                        WebRequestError.ERROR_CATEGORY_SECURITY -> "ssl"
+                        WebRequestError.ERROR_CATEGORY_NETWORK -> "network"
+                        else -> "generic"
+                    }
+                }
+                // Started without internet: Gecko does not know the network is down and reports
+                // "server not found" or a timeout. Ask Android and say "offline" instead.
+                val networkTypes = setOf("dns", "timeout", "refused", "interrupted", "network")
+                val shownType = if (type in networkTypes && isOnline?.invoke() == false) "offline" else type
+                Log.i("TabState", "onLoadError uri=$uri code=0x${Integer.toHexString(error.code)} category=${error.category} -> $shownType")
+                val page = ERROR_PAGE + "?type=" + shownType + "&url=" + Uri.encode(uri.orEmpty()) +
+                    "&code=" + Integer.toHexString(error.code) + "&cat=" + error.category
+                return GeckoResult.fromValue(page)
             }
 
             // target="_blank" links and window.open()
@@ -368,6 +407,12 @@ class TabState(
     }
 
     fun load(input: String) = session.loadUri(resolveInput(input))
+
+    /** Reload; on our error page this retries the address that failed. */
+    fun reload() {
+        val failed = errorPageTarget(url)
+        if (failed != null) session.loadUri(failed) else session.reload()
+    }
 
     fun close() = session.close()
 }

@@ -57,6 +57,10 @@ class PrivacySettings(context: Context) {
     /** True when tracking protection is active (Standard or Strict). */
     val trackingProtectionEnabled: Boolean get() = trackingLevel != TrackingLevel.OFF
 
+    /** Engine value for HTTPS-only mode (also used when the engine is created). */
+    val insecureConnectionsMode: Int
+        get() = if (httpsOnly) GeckoRuntimeSettings.HTTPS_ONLY else GeckoRuntimeSettings.ALLOW_ALL
+
     /** Level of the tracker lists used by our own blocker. */
     val trackerBlockLevel: Int
         get() = when (trackingLevel) {
@@ -127,9 +131,7 @@ class PrivacySettings(context: Context) {
         runtime.settings.setFingerprintingProtection(trackingLevel == TrackingLevel.STRICT)
         runtime.settings.setGlobalPrivacyControl(globalPrivacyControl)
 
-        runtime.settings.setAllowInsecureConnections(
-            if (httpsOnly) GeckoRuntimeSettings.HTTPS_ONLY else GeckoRuntimeSettings.ALLOW_ALL
-        )
+        runtime.settings.setAllowInsecureConnections(insecureConnectionsMode)
     }
 
     private companion object {

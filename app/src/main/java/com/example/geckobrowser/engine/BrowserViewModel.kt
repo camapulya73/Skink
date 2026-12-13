@@ -1,6 +1,8 @@
 package com.example.geckobrowser.engine
 
 import android.app.Application
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.widget.Toast
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -32,6 +34,8 @@ class BrowserViewModel(app: Application) : AndroidViewModel(app) {
     val adBlocker = AdBlocker(app)
 
     val privacy: PrivacySettings get() = getApplication<BrowserApp>().privacy
+
+    val general: GeneralSettings get() = getApplication<BrowserApp>().general
 
     // One thread for all database work: writes are executed in the order they were requested.
     private val dbExecutor = Executors.newSingleThreadExecutor()
@@ -89,7 +93,7 @@ class BrowserViewModel(app: Application) : AndroidViewModel(app) {
         if (selectedId == null) selectedId = tabs.first().id
     }
 
-    fun newTab(url: String = START_PAGE, private: Boolean = false): TabState {
+    fun newTab(url: String = general.homeUrl(), private: Boolean = false): TabState {
         val tab = TabState(
             UUID.randomUUID().toString(), runtime, url, private,
             trackingProtection = privacy.trackingProtectionEnabled,
@@ -111,6 +115,7 @@ class BrowserViewModel(app: Application) : AndroidViewModel(app) {
             persistTabs()
         }
         tab.onTitleChanged = { updateHistoryTitle(it) }
+        tab.isOnline = { hasInternet() }
         tab.onPageStarted = { adBlocker.attach(it) }
         adBlocker.attach(tab)
     }
@@ -156,7 +161,14 @@ class BrowserViewModel(app: Application) : AndroidViewModel(app) {
     /** A link opened from another app: reuse the untouched start tab, otherwise open a new one. */
     fun openExternal(url: String) {
         val current = selectedTab
-        if (current.url == START_PAGE && !current.isPrivate) current.load(url) else newTab(url)
+        if (isStartPage(current.url) && !current.isPrivate) current.load(url) else newTab(url)
+    }
+
+    /** True if Android reports an active network that can reach the internet. */
+    private fun hasInternet(): Boolean {
+        val cm = getApplication<Application>().getSystemService(ConnectivityManager::class.java) ?: return true
+        val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return false
+        return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
     }
 
     /** Stores the open (non-private) tabs so they come back after a restart. */
