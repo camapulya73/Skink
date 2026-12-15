@@ -61,6 +61,11 @@ class BrowserViewModel(app: Application) : AndroidViewModel(app) {
     init {
         // Tracking protection is a per-session switch: keep open tabs in sync with the setting
         privacy.onTrackingProtectionToggled = { enabled -> tabs.forEach { it.setTrackingProtection(enabled) } }
+        // The start page carries the search engine in its address: refresh open start pages when it changes
+        general.onSearchEngineChanged = { engine ->
+            tabs.filter { isStartPage(it.url) }.forEach { it.session.loadUri(general.startPageUrl()) }
+            Toast.makeText(getApplication<Application>(), "Search engine: " + engine.title, Toast.LENGTH_SHORT).show()
+        }
         // Our own tracker blocking (extension) follows the same level
         adBlocker.updateTrackerLevel(privacy.trackerBlockLevel)
         privacy.onTrackerLevelChanged = { level -> adBlocker.updateTrackerLevel(level) }
@@ -82,8 +87,10 @@ class BrowserViewModel(app: Application) : AndroidViewModel(app) {
             return
         }
         saved.forEach { st ->
+            // A saved start page may carry an outdated search engine in its address
+            val restoredUrl = if (isStartPage(st.url)) general.startPageUrl() else st.url
             val tab = TabState(
-                UUID.randomUUID().toString(), runtime, st.url, isPrivate = false,
+                UUID.randomUUID().toString(), runtime, restoredUrl, isPrivate = false,
                 trackingProtection = privacy.trackingProtectionEnabled,
             )
             register(tab)

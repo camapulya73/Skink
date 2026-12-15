@@ -47,18 +47,24 @@ class GeneralSettings(context: Context) {
     /** Set by the application: re-applies the settings to the running engine. */
     var onChanged: (() -> Unit)? = null
 
+    /** Set by the view model: the search engine was changed. */
+    var onSearchEngineChanged: ((SearchEngine) -> Unit)? = null
+
     init {
         BrowserConfig.searchTemplate = searchEngine.template
     }
 
+    /** The built-in start page; the selected search engine travels in the hash. */
+    fun startPageUrl(): String = START_PAGE + "#" + Uri.encode(searchEngine.template)
+
     /** The address that new tabs and the "Start page" menu item open. */
-    fun homeUrl(): String =
-        if (homepage.isBlank()) START_PAGE + "#" + Uri.encode(searchEngine.template) else homepage
+    fun homeUrl(): String = if (homepage.isBlank()) startPageUrl() else homepage
 
     fun updateSearchEngine(engine: SearchEngine) {
         searchEngine = engine
         BrowserConfig.searchTemplate = engine.template
         prefs.edit().putString(KEY_SEARCH, engine.name).apply()
+        onSearchEngineChanged?.invoke(engine)
     }
 
     fun updateTheme(mode: ThemeMode) {

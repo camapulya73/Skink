@@ -22,12 +22,19 @@
   </form>
 </main>
 <script>
-  // The app passes the selected search engine in the hash: start.html#<url-encoded template with %s>
-  const template = decodeURIComponent(location.hash.slice(1)) || 'https://duckduckgo.com/?q=%s';
+  // The app passes the selected search engine in the hash: start.html#<url-encoded template with %s>.
+  // The hash can change without the page reloading, so it is read at the moment of the search.
+  function currentTemplate() {
+    try {
+      return decodeURIComponent(location.hash.slice(1)) || 'https://duckduckgo.com/?q=%s';
+    } catch (e) {
+      return 'https://duckduckgo.com/?q=%s';
+    }
+  }
   document.getElementById('form').addEventListener('submit', function (e) {
     e.preventDefault();
     const q = document.getElementById('q').value.trim();
-    if (q) location.href = template.replace('%s', encodeURIComponent(q));
+    if (q) location.href = currentTemplate().replace('%s', encodeURIComponent(q));
   });
 </script>
 </body>
