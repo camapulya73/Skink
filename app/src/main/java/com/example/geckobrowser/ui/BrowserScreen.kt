@@ -3,6 +3,7 @@ package com.example.geckobrowser.ui
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.content.Intent
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.border
@@ -41,6 +42,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -58,7 +60,12 @@ private enum class Screen { Browser, Tabs, History, Bookmarks, Settings }
 fun BrowserScreen(viewModel: BrowserViewModel) {
     var screen by remember { mutableStateOf(Screen.Browser) }
     var showMenu by remember { mutableStateOf(false) }
+    var findOpen by remember { mutableStateOf(false) }
     val tab = viewModel.selectedTab
+    val context = LocalContext.current
+
+    // Find in page belongs to one tab: close it when the tab changes
+    LaunchedEffect(tab.id) { findOpen = false }
 
     FullscreenEffect(tab.isFullscreen)
     SecureWindowEffect(viewModel.privacy.blockPrivateScreenshots && tab.isPrivate)
@@ -66,6 +73,7 @@ fun BrowserScreen(viewModel: BrowserViewModel) {
     // The handler declared last has the highest priority.
     BackHandler(enabled = screen == Screen.Browser && tab.canGoBack) { tab.session.goBack() }
     BackHandler(enabled = screen != Screen.Browser) { screen = Screen.Browser }
+    BackHandler(enabled = findOpen && screen == Screen.Browser) { tab.clearFind(); findOpen = false }
     BackHandler(enabled = tab.isFullscreen) { tab.session.exitFullScreen() }
 
     when (screen) {
@@ -116,6 +124,8 @@ fun BrowserScreen(viewModel: BrowserViewModel) {
                         onSubmit = { tab.load(it) },
                         onTabs = { screen = Screen.Tabs },
                         onMenu = { showMenu = true },
+                        findOpen = findOpen,
+                        onCloseFind = { tab.clearFind(); findOpen = false },
                     )
                 }
             },
@@ -157,6 +167,18 @@ fun BrowserScreen(viewModel: BrowserViewModel) {
             onToggleAdBlock = { viewModel.adBlocker.updateEnabled(!viewModel.adBlocker.enabled) },
             onToggleSite = { viewModel.adBlocker.toggleSite(siteHost(tab.url)) },
             onSettings = { screen = Screen.Settings },
+            canUsePage = isWebUrl(tab.url),
+            isDesktop = tab.isDesktop,
+            onFind = { findOpen = true },
+            onShare = {
+                val send = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_SUBJECT, tab.title)
+                    putExtra(Intent.EXTRA_TEXT, tab.url)
+                }
+                context.startActivity(Intent.createChooser(send, "Share page"))
+            },
+            onToggleDesktop = { tab.setDesktopMode(!tab.isDesktop) },
         )
     }
 }
@@ -168,6 +190,8 @@ private fun BottomBar(
     onSubmit: (String) -> Unit,
     onTabs: () -> Unit,
     onMenu: () -> Unit,
+    findOpen: Boolean,
+    onCloseFind: () -> Unit,
 ) {
     Surface(
         tonalElevation = 3.dp,
@@ -184,12 +208,16 @@ private fun BottomBar(
                 Spacer(Modifier.height(2.dp))
             }
 
-            AddressBar(
-                url = tab.url,
-                isPrivate = tab.isPrivate,
-                onSubmit = onSubmit,
-                blockedCount = tab.blockedCount,
-            )
+            if (findOpen) {
+                FindBar(tab = tab, onClose = onCloseFind)
+            } else {
+                AddressBar(
+                    url = tab.url,
+                    isPrivate = tab.isPrivate,
+                    onSubmit = onSubmit,
+                    blockedCount = tab.blockedCount,
+                )
+            }
 
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),

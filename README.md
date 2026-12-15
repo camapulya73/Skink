@@ -54,6 +54,10 @@ Planned goals: privacy/anonymity (within the bounds of applicable law), ad block
 - Theme: system / light / dark (web pages follow it too)
 - Homepage: built-in start page or any address
 
+## Stage 5b — page tools and filter lists
+- Find in page (menu), share the page, desktop version of sites (per tab)
+- Filter lists downloaded by the blocker extension (AdGuard DNS / Russian / Tracking lists), updated about once a day or on demand (Settings -> Ads); the bundled lists stay as a fallback
+
 ### Not done yet (intentionally)
 Popups/new windows, JS dialogs and permission prompts (`PromptDelegate`, `PermissionDelegate`), downloads, fullscreen video, history, bookmarks, persistence of tabs, settings screen, tab thumbnails.
 

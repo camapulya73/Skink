@@ -59,6 +59,16 @@ class TabState(
     var isFullscreen by mutableStateOf(false)
         private set
 
+    /** Find in page: number of the current match and total matches (0 / 0 = none). */
+    var findCurrent by mutableIntStateOf(0)
+        private set
+    var findTotal by mutableIntStateOf(0)
+        private set
+
+    /** Desktop version of sites (desktop user agent and viewport). */
+    var isDesktop by mutableStateOf(false)
+        private set
+
     /** Requests blocked by the ad blocker on the current page. */
     var blockedCount by mutableIntStateOf(0)
         private set
@@ -407,6 +417,42 @@ class TabState(
     }
 
     fun load(input: String) = session.loadUri(resolveInput(input))
+
+    /** Searches the page. The same text again goes to the next match; [backwards] to the previous one. */
+    fun find(query: String, backwards: Boolean = false) {
+        if (query.isEmpty()) {
+            clearFind()
+            return
+        }
+        val flags = if (backwards) GeckoSession.FINDER_FIND_BACKWARDS else 0
+        session.finder.find(query, flags).accept(
+            { result ->
+                if (result != null) {
+                    findCurrent = result.current
+                    findTotal = result.total
+                }
+            },
+            { },
+        )
+    }
+
+    fun clearFind() {
+        session.finder.clear()
+        findCurrent = 0
+        findTotal = 0
+    }
+
+    /** Switches between the mobile and the desktop version of sites and reloads the page. */
+    fun setDesktopMode(enabled: Boolean) {
+        isDesktop = enabled
+        session.settings.setUserAgentMode(
+            if (enabled) GeckoSessionSettings.USER_AGENT_MODE_DESKTOP else GeckoSessionSettings.USER_AGENT_MODE_MOBILE
+        )
+        session.settings.setViewportMode(
+            if (enabled) GeckoSessionSettings.VIEWPORT_MODE_DESKTOP else GeckoSessionSettings.VIEWPORT_MODE_MOBILE
+        )
+        reload()
+    }
 
     /** Reload; on our error page this retries the address that failed. */
     fun reload() {

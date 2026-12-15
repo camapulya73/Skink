@@ -142,6 +142,17 @@ fun SettingsScreen(
                 checked = adBlocker.enabled,
                 onChange = adBlocker::updateEnabled,
             )
+            SwitchRow(
+                title = "Update filter lists automatically",
+                subtitle = "Downloads fresh public lists about once a day (needs internet).",
+                checked = adBlocker.listsAutoUpdate,
+                onChange = adBlocker::updateListsAutoUpdate,
+            )
+            ListItem(
+                headlineContent = { Text("Update filter lists now") },
+                supportingContent = { Text(listsStatusText(adBlocker)) },
+                modifier = Modifier.clickable(enabled = !adBlocker.listsUpdating) { adBlocker.updateListsNow() },
+            )
 
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
             SectionTitle("Data")
@@ -322,4 +333,16 @@ private fun HomepageDialog(current: String, onSave: (String) -> Unit, onDismiss:
         confirmButton = { TextButton(onClick = { onSave(text) }) { Text("Save") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
+}
+
+private fun listsStatusText(adBlocker: AdBlocker): String {
+    if (adBlocker.listsUpdating) return "Updating..."
+    val status = adBlocker.listsStatus ?: return "Not connected yet"
+    val base = if (status.updatedAt > 0) {
+        val date = java.text.DateFormat.getDateTimeInstance().format(java.util.Date(status.updatedAt))
+        "Updated $date: ${status.ads + status.trackers} downloaded domains"
+    } else {
+        "Not downloaded yet (using the built-in lists)"
+    }
+    return if (status.error.isNotEmpty()) base + "\nLast error: " + status.error else base
 }

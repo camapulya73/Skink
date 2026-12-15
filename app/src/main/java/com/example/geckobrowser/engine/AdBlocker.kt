@@ -11,6 +11,14 @@ import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoRuntime
 import org.mozilla.geckoview.WebExtension
 
+/** State of the downloaded filter lists, reported by the extension. */
+data class ListsStatus(
+    val ads: Int,
+    val trackers: Int,
+    val updatedAt: Long,
+    val error: String,
+)
+
 /**
  * The app side of the ad blocker. The filtering itself runs inside our own bundled WebExtension
  * (app/src/main/assets/adblock/), because GeckoView lets only extensions look at network requests.
@@ -32,6 +40,17 @@ class AdBlocker(context: Context) {
     /** Tracker lists used by the extension: 0 off, 1 standard, 2 strict (follows the tracking protection level). */
     private var trackerLevel = 1
 
+    /** Download fresh filter lists about once a day. */
+    var listsAutoUpdate by mutableStateOf(prefs.getBoolean(KEY_LISTS_AUTO, true))
+        private set
+
+    /** What the extension reports about the downloaded lists (null until it has connected). */
+    var listsStatus by mutableStateOf<ListsStatus?>(null)
+        private set
+
+    var listsUpdating by mutableStateOf(false)
+        private set
+
     private var extension: WebExtension? = null
     private var port: WebExtension.Port? = null
 
@@ -41,7 +60,17 @@ class AdBlocker(context: Context) {
             this@AdBlocker.port = port
             Log.i(TAG, "Ad blocker background script connected")
             port.setDelegate(object : WebExtension.PortDelegate {
-                override fun onPortMessage(message: Any, port: WebExtension.Port) {}
+                override fun onPortMessage(message: Any, port: WebExtension.Port) {
+                    if (message is JSONObject && message.optString("type") == "listsStatus") {
+                        listsUpdating = message.optBoolean("updating")
+                        listsStatus = ListsStatus(
+                            ads = message.optInt("ads"),
+                            trackers = message.optInt("trackers"),
+                            updatedAt = message.optLong("updatedAt"),
+                            error = message.optString("error"),
+                        )
+                    }
+                }
 
                 override fun onDisconnect(port: WebExtension.Port) {
                     if (this@AdBlocker.port === port) this@AdBlocker.port = null
@@ -101,6 +130,24 @@ class AdBlocker(context: Context) {
         pushConfig()
     }
 
+    fun updateListsAutoUpdate(value: Boolean) {
+        listsAutoUpdate = value
+        prefs.edit().putBoolean(KEY_LISTS_AUTO, value).apply()
+        pushConfig()
+    }
+
+    /** Asks the extension to download the public filter lists now. */
+    fun updateListsNow() {
+        val p = port ?: return
+        listsUpdating = true
+        try {
+            p.postMessage(JSONObject().put("type", "updateLists"))
+        } catch (e: Exception) {
+            listsUpdating = false
+            Log.e(TAG, "Could not ask for a list update", e)
+        }
+    }
+
     fun updateTrackerLevel(level: Int) {
         trackerLevel = level
         pushConfig()
@@ -134,6 +181,7 @@ class AdBlocker(context: Context) {
                     .put("type", "config")
                     .put("enabled", enabled)
                     .put("trackerLevel", trackerLevel)
+                    .put("autoUpdate", listsAutoUpdate)
                     .put("allowlist", JSONArray(allowlist.toList()))
             )
         } catch (e: Exception) {
@@ -147,5 +195,6 @@ class AdBlocker(context: Context) {
         const val NATIVE_APP = "browser"
         const val KEY_ENABLED = "enabled"
         const val KEY_ALLOWLIST = "allowlist"
+        const val KEY_LISTS_AUTO = "lists_auto_update"
     }
 }

@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "GeckoBrowser ad blocker",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Own ad blocking engine of the browser: blocks requests to ad domains and hides ad containers.",
   "browser_specific_settings": {
     "gecko": { "id": "adblock@geckobrowser.app" }
@@ -12,7 +12,9 @@
     "webRequestBlocking",
     "geckoViewAddons",
     "nativeMessaging",
-    "nativeMessagingFromContent"
+    "nativeMessagingFromContent",
+    "storage",
+    "unlimitedStorage"
   ],
   "background": {
     "scripts": ["background.js"],

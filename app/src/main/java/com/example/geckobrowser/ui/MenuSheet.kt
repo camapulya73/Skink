@@ -1,6 +1,9 @@
 package com.example.geckobrowser.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.Icons
@@ -13,13 +16,16 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -49,8 +55,18 @@ fun MenuSheet(
     onToggleAdBlock: () -> Unit,
     onToggleSite: () -> Unit,
     onSettings: () -> Unit,
+    canUsePage: Boolean,
+    isDesktop: Boolean,
+    onFind: () -> Unit,
+    onShare: () -> Unit,
+    onToggleDesktop: () -> Unit,
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    // The menu is longer than a phone screen: open it fully and let it scroll
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    ) {
+        Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
         fun run(action: () -> Unit): () -> Unit = { action(); onDismiss() }
 
         MenuItem("New tab", Icons.Default.Add, onClick = run(onNewTab))
@@ -60,6 +76,18 @@ fun MenuSheet(
             title = if (isLoading) "Stop loading" else "Reload",
             icon = if (isLoading) Icons.Default.Close else Icons.Default.Refresh,
             onClick = run(onReload),
+        )
+
+        HorizontalDivider()
+
+        MenuItem("Find in page", Icons.Default.Search, enabled = canUsePage, onClick = run(onFind))
+        MenuItem("Share", Icons.Default.Share, enabled = canUsePage, onClick = run(onShare))
+        MenuItem(
+            title = "Desktop site",
+            icon = Icons.Default.Info,
+            enabled = canUsePage,
+            onClick = run(onToggleDesktop),
+            trailing = { Switch(checked = isDesktop, onCheckedChange = null, enabled = canUsePage) },
         )
 
         HorizontalDivider()
@@ -94,6 +122,7 @@ fun MenuSheet(
         MenuItem("Settings", Icons.Default.Settings, subtitle = "Privacy, tracking protection, data", onClick = run(onSettings))
 
         Spacer(Modifier.height(16.dp))
+        }
     }
 }
 
