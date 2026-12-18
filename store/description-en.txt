@@ -1,0 +1,24 @@
+NAME
+Skink
+
+SHORT DESCRIPTION
+Private browser with an ad blocker and tracking protection
+
+FULL DESCRIPTION
+Skink is a mobile browser built on Mozilla's GeckoView engine (not Chromium). Everything stays on your phone:
+no accounts, no analytics, no ads.
+
+Features
+- Own ad blocker: blocks requests to ad domains and hides ad containers. Filter lists can update automatically.
+- Tracking protection: Off / Standard / Strict, own tracker lists, cookie isolation, optional blocking of all
+  third-party cookies, fingerprinting protection in Strict.
+- HTTPS-only mode and Global Privacy Control signal.
+- Private tabs (not saved, no screenshots) and clearing of data: history, cookies, cache, site permissions.
+- Tabs restored after a restart, bookmarks, history, find in page, share, desktop version of sites.
+- Site permission prompts (location, camera, microphone), downloads, file picker.
+- Search engines: DuckDuckGo, Yandex, Google, Brave, Bing, Ecosia. Light and dark themes.
+
+Privacy
+Skink does not collect or send your personal data. See the privacy policy.
+
+Open source: https://github.com/camapulya73/Skink
