@@ -1,4 +1,4 @@
-! GeckoBrowser blocker - extra trackers, level "Strict".
+! Skink blocker - extra trackers, level "Strict".
 ! Social widgets, tag managers, session recording. A few sites may stop working.
 
 ! --- Tag managers / experiments ---

@@ -1,7 +1,7 @@
 "use strict";
 
 /*
- * GeckoBrowser blocker: background script.
+ * Skink blocker: background script.
  *  - loads filter lists and blocks matching requests (webRequest, blocking):
  *      lists/domains.txt          advertising (switched by the ad blocker switch)
  *      lists/trackers.txt         trackers, level Standard (trackerLevel >= 1)

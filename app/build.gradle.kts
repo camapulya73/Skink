@@ -1,3 +1,4 @@
+import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -7,6 +8,15 @@ plugins {
 }
 
 val geckoviewVersion = providers.gradleProperty("geckoviewVersion").get()
+
+// Release signing data lives in keystore.properties, which is NOT committed (see RELEASING.md)
+val keystoreProps = Properties().apply {
+    val file = rootProject.file("keystore.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+
+// Code shrinking for release builds. Set skink.minify=false in gradle.properties to switch it off.
+val minifyRelease = providers.gradleProperty("skink.minify").map { it.toBoolean() }.getOrElse(true)
 
 android {
     namespace = "com.example.geckobrowser"
@@ -18,20 +28,38 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.example.geckobrowser"
+        applicationId = "io.github.camapulya73.skink"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 6
+        versionName = "0.6.0"
+    }
 
-        // GeckoView is very large per ABI. Keep only what you need.
-        ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
+    signingConfigs {
+        create("release") {
+            if (keystoreProps.isNotEmpty()) {
+                storeFile = rootProject.file(keystoreProps.getProperty("storeFile"))
+                storePassword = keystoreProps.getProperty("storePassword")
+                keyAlias = keystoreProps.getProperty("keyAlias")
+                keyPassword = keystoreProps.getProperty("keyPassword")
+            }
+        }
     }
 
     buildTypes {
+        debug {
+            // GeckoView is very large per ABI. Debug builds also run on the x86_64 emulator.
+            ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
+        }
         release {
-            isMinifyEnabled = false
+            // Release: real phones only (arm64), much smaller package
+            ndk { abiFilters += "arm64-v8a" }
+            isMinifyEnabled = minifyRelease
+            isShrinkResources = minifyRelease
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            if (keystoreProps.isNotEmpty()) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
 

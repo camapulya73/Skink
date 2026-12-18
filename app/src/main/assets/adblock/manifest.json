@@ -1,10 +1,10 @@
 {
   "manifest_version": 2,
-  "name": "GeckoBrowser ad blocker",
+  "name": "Skink ad blocker",
   "version": "0.2.0",
   "description": "Own ad blocking engine of the browser: blocks requests to ad domains and hides ad containers.",
   "browser_specific_settings": {
-    "gecko": { "id": "adblock@geckobrowser.app" }
+    "gecko": { "id": "adblock@skink.app" }
   },
   "permissions": [
     "<all_urls>",

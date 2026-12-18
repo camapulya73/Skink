@@ -1,4 +1,4 @@
-! GeckoBrowser ad blocker - starter domain list.
+! Skink ad blocker - starter domain list.
 ! Replace or extend it with any public list in hosts / domain / ||domain^ format.
 ! A domain also blocks all of its subdomains. Lines starting with @@|| are exceptions.
 

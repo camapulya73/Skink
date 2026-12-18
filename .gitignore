@@ -13,3 +13,8 @@
 /app/release/
 .kotlin/
 *.log
+
+# Release signing: NEVER commit these
+keystore.properties
+*.jks
+*.keystore

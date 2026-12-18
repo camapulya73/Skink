@@ -1,7 +1,7 @@
 "use strict";
 
 /*
- * GeckoBrowser ad blocker: content script (top frame only).
+ * Skink ad blocker: content script (top frame only).
  *  - hides ad containers (cosmetic filtering)
  *  - reports the number of blocked requests to the app (shown next to the address bar)
  */

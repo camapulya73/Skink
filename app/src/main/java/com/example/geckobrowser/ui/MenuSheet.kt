@@ -118,7 +118,6 @@ fun MenuSheet(
             onClick = onToggleSite,
             trailing = { Switch(checked = !siteAllowlisted, onCheckedChange = null, enabled = adBlockEnabled && canToggleSite) },
         )
-        MenuItem("Sync with desktop", Icons.Default.Info, subtitle = "Coming soon", enabled = false)
         MenuItem("Settings", Icons.Default.Settings, subtitle = "Privacy, tracking protection, data", onClick = run(onSettings))
 
         Spacer(Modifier.height(16.dp))

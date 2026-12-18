@@ -1,4 +1,4 @@
-! GeckoBrowser blocker - tracker list, level "Standard".
+! Skink blocker - tracker list, level "Standard".
 ! Analytics, tracking pixels, audience-data and attribution services.
 ! Same formats as domains.txt: a domain also covers all of its subdomains.
 
